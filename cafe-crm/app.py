@@ -27,7 +27,7 @@ def load_env():
 
 
 load_env()
-DB = os.path.join(BASE, "data", "crm.db")
+DB = os.path.join(os.environ.get("DATA_DIR", os.path.join(BASE, "data")), "crm.db")
 ADMIN_USER = os.environ.get("ADMIN_USER", "admin")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 PHONE_ID = os.environ.get("WA_PHONE_NUMBER_ID", "")
@@ -223,6 +223,11 @@ Customer taps it, sends "START" → auto opted in. "STOP" unsubscribes.</p>{% el
 <section><h3>Recent messages</h3><table><tr><th>When</th><th>Phone</th><th>Template</th><th>Status</th><th>Error</th></tr>
 {% for m in msgs %}<tr><td>{{m.sent_at}}</td><td>+{{m.phone}}</td><td>{{m.template}}</td><td>{{m.status}}</td><td>{{m.error}}</td></tr>{% endfor %}</table></section>
 </main></body></html>"""
+
+
+@app.get("/health")
+def health():
+    return "ok"
 
 
 @app.route("/")

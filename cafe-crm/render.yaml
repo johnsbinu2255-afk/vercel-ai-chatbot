@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: cafe-crm
+    runtime: python
+    rootDir: cafe-crm
+    plan: starter            # needed for a persistent disk (about $7/mo). Free plan wipes data on restart.
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1
+    healthCheckPath: /health
+    disk:
+      name: crm-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DATA_DIR
+        value: /var/data
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: WA_PHONE_NUMBER_ID
+        sync: false
+      - key: WA_ACCESS_TOKEN
+        sync: false
+      - key: WA_VERIFY_TOKEN
+        sync: false
+      - key: WA_BUSINESS_NUMBER
+        sync: false
+      - key: SEND_GAP_DAYS
+        value: "14"
