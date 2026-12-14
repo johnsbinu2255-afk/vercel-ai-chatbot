@@ -231,7 +231,7 @@ function ProductSheet({ id }: { id?: string }) {
     cost: p && shop.costs[p.id] !== undefined ? String(shop.costs[p.id]) : '',
     price: p ? String(p.price) : '',
     qty: '0',
-    reorder_level: String(p?.reorder_level ?? 3),
+    reorder_level: String(p?.reorder_level ?? 1),
     warranty_months: String(p?.warranty_months ?? 0),
     fits: p?.fits ?? ''
   }))

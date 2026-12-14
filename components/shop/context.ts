@@ -67,7 +67,7 @@ export function friendly(e: unknown) {
   if (/shop_members_pkey|duplicate key value.*shop_members/.test(msg)) return 'This email is already added'
   if (/shop_categories_name_key/.test(msg)) return 'This category already exists'
   if (/row-level security|permission denied/i.test(msg)) return "You don't have permission to do this"
-  if (/Failed to fetch|NetworkError|network/i.test(msg)) return 'No internet. Check your connection and try again.'
+  if (!msg || msg === '{}' || /Failed to fetch|NetworkError|network|gateway|unavailable|ECONN|ENOTFOUND|timed? ?out|<html/i.test(msg)) return "Can't reach the shop right now. Check your internet, or wait a minute and try again."
   if (/invalid input syntax/i.test(msg)) return 'Please check the numbers you typed'
   return msg
 }

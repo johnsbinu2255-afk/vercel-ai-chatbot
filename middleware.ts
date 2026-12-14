@@ -11,9 +11,13 @@ export async function middleware(req: NextRequest) {
 
   // Refresh session if expired - required for Server Components
   // https://supabase.com/docs/guides/auth/auth-helpers/nextjs#managing-session-with-middleware
-  const {
-    data: { session }
-  } = await supabase.auth.getSession()
+  let session = null
+  try {
+    session = (await supabase.auth.getSession()).data.session
+  } catch {
+    // The database may be starting up: let the page load and show its own message.
+    return res
+  }
 
   // Everyone must sign in: the shop's data is private to the owner and staff.
   if (

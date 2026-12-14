@@ -237,6 +237,11 @@ export async function adjustStock(
   )
 }
 
+/** Stock count: set each product to the quantity counted on the shelf (one history entry each). */
+export async function countStock(rows: { product_id: string; qty: number }[], note: string) {
+  return check(await supabase().rpc('shop_count_stock', { p_rows: rows, p_note: note })) as unknown as number
+}
+
 export async function receiveStock(rows: { product_id: string; qty: number; cost?: number | null }[]) {
   return check(
     await supabase().rpc('shop_receive_stock', {

@@ -58,7 +58,7 @@ export default function SummaryPage() {
 
   return (
     <>
-      <TopBar title="Night summary" sub="Owner only" back="/more" />
+      <TopBar title="Night summary" sub="Sales, profit and stock for the day" back="/more" />
       <div className="pnav">
         <button className="back" onClick={() => setOff(o => o - 1)} aria-label="Previous day">
           <Icon name="back" />

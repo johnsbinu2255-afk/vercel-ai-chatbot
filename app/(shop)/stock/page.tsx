@@ -34,6 +34,10 @@ export default function StockPage() {
           <Icon name="plus" />
           Add quantity
         </Link>
+        <Link className="btn" href="/stock/count">
+          <Icon name="check" />
+          Count stock
+        </Link>
       </div>
       {shop.can('costs') ? (
         <div className="kp">
