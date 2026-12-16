@@ -52,6 +52,18 @@ export default function HomePage() {
 
       <div className="sec">Needs attention</div>
       <div className="card">
+        {shop.chats.waiting ? (
+          <Link className="row" href="/chats?f=waiting">
+            <span className="ic g">
+              <Icon name="chat" />
+            </span>
+            <span className="t">
+              {shop.chats.waiting} WhatsApp {shop.chats.waiting === 1 ? 'chat' : 'chats'} waiting for a reply
+              <small>{shop.chats.unread ? `${shop.chats.unread} with unread messages` : 'Customers wrote last'}</small>
+            </span>
+            <span className="chev">›</span>
+          </Link>
+        ) : null}
         {out.length ? (
           <Link className="row" href="/stock?show=low">
             <span className="ic r">
@@ -100,7 +112,7 @@ export default function HomePage() {
             <span className="chev">›</span>
           </Link>
         ) : null}
-        {!out.length && !low.length && !dueCustomers.length && !ready.length ? (
+        {!shop.chats.waiting && !out.length && !low.length && !dueCustomers.length && !ready.length ? (
           <Empty>All good. Nothing needs you right now.</Empty>
         ) : null}
       </div>
