@@ -117,7 +117,14 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M7 14h10v7H7z" />
     </>
   ),
-  download: <path d="M12 3v12M7 10l5 5 5-5M4 21h16" />
+  download: <path d="M12 3v12M7 10l5 5 5-5M4 21h16" />,
+  send: <path d="M4 12L20 4l-6 16-3-7z" />,
+  eye: (
+    <>
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  )
 }
 
 export function Icon({ name, className }: { name: keyof typeof ICONS | string; className?: string }) {

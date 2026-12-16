@@ -4,6 +4,7 @@ import * as React from 'react'
 
 import type { ShopData } from '@/lib/shop/api'
 import type { Cart, Category, Customer, Me, Product, StaffArea } from '@/lib/shop/types'
+import type { TeamMember } from '@/lib/whatsapp/api'
 
 export interface PastedRow {
   name: string
@@ -25,6 +26,7 @@ export type SheetSpec =
   | { type: 'quote'; id: string }
   | { type: 'paste'; onRows: (rows: PastedRow[]) => void }
   | { type: 'account' }
+  | { type: 'newChat' }
 
 export interface Shop extends ShopData {
   me: Me
@@ -46,6 +48,13 @@ export interface Shop extends ShopData {
   product: (id: string | null | undefined) => Product | undefined
   category: (id: number | null | undefined) => Category | undefined
   due: (customerId: string | null | undefined) => number
+  /** Everyone in the shop, for showing who replied to a chat. */
+  team: TeamMember[]
+  /** "Ravi" for ravi@gmail.com, falling back to the part before @. */
+  memberName: (email: string | null | undefined) => string
+  /** WhatsApp chats with unread messages / where the customer waits for a reply. */
+  chats: { unread: number; waiting: number }
+  refreshChats: () => void
 }
 
 export const ShopContext = React.createContext<Shop | null>(null)
@@ -69,5 +78,7 @@ export function friendly(e: unknown) {
   if (/row-level security|permission denied/i.test(msg)) return "You don't have permission to do this"
   if (!msg || msg === '{}' || /Failed to fetch|NetworkError|network|gateway|unavailable|ECONN|ENOTFOUND|timed? ?out|<html/i.test(msg)) return "Can't reach the shop right now. Check your internet, or wait a minute and try again."
   if (/invalid input syntax/i.test(msg)) return 'Please check the numbers you typed'
+  if (/wa_chats|wa_messages|shop_team|shop_seen|wa_[a-z_]+\(|Could not find the function/.test(msg) && /exist|find/i.test(msg))
+    return 'WhatsApp is not set up in the database yet. Run the new SQL migration (see README).'
   return msg
 }

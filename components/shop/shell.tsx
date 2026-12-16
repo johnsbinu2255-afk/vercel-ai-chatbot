@@ -7,6 +7,7 @@ import { toast } from 'react-hot-toast'
 
 import { claimOwner, loadMe, loadShop, signOut, type ShopData } from '@/lib/shop/api'
 import type { Cart, Me } from '@/lib/shop/types'
+import { chatCounts, loadTeam, markSeen, type TeamMember, watchChats } from '@/lib/whatsapp/api'
 import {
   emptyCart,
   friendly,
@@ -20,6 +21,7 @@ import { Icon } from '@/components/shop/ui'
 const TABS: [string, string, string][] = [
   ['/', 'Home', 'home'],
   ['/sell', 'Sell', 'bill'],
+  ['/chats', 'Chats', 'chat'],
   ['/stock', 'Stock', 'box'],
   ['/more', 'More', 'grid']
 ]
@@ -32,6 +34,8 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
   const [failed, setFailed] = React.useState<string | null>(null)
   const [cart, setCart] = React.useState<Cart>(emptyCart)
   const [sheet, setSheet] = React.useState<SheetSpec | null>(null)
+  const [team, setTeam] = React.useState<TeamMember[]>([])
+  const [chats, setChats] = React.useState({ unread: 0, waiting: 0 })
   const lastLoad = React.useRef(0)
   const loads = React.useRef(0)
   const pathname = usePathname()
@@ -47,6 +51,13 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
       setMe(m)
       if (shopData) setData(shopData)
       setFailed(null)
+      if (m.role) {
+        // WhatsApp extras: the shop keeps working even if these fail
+        // (for example before the WhatsApp migration has been run).
+        markSeen().catch(() => {})
+        loadTeam().then(setTeam, () => {})
+        chatCounts().then(setChats, () => {})
+      }
     } catch (e) {
       if (mine === loads.current) setFailed(friendly(e))
     }
@@ -64,6 +75,24 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
     document.addEventListener('visibilitychange', onShow)
     return () => document.removeEventListener('visibilitychange', onShow)
   }, [load])
+
+  const refreshChats = React.useCallback(() => {
+    chatCounts().then(setChats, () => {})
+  }, [])
+
+  // Keep the Chats badge current: live updates, plus a check every 30 seconds.
+  const signedIn = !!me?.role
+  React.useEffect(() => {
+    if (!signedIn) return
+    const stop = watchChats(refreshChats)
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') refreshChats()
+    }, 30000)
+    return () => {
+      stop()
+      clearInterval(timer)
+    }
+  }, [signedIn, refreshChats])
 
   // Keep an unfinished bill if the page reloads.
   React.useEffect(() => {
@@ -97,6 +126,7 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
     const customers = byId(data.customers)
     const products = byId(data.products)
     const categories = byId(data.categories)
+    const names = new Map(team.map(t => [t.email, t.name]))
     return {
       ...data,
       me,
@@ -122,9 +152,13 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
       customer: id => (id ? customers.get(id) : undefined),
       product: id => (id ? products.get(id) : undefined),
       category: id => (id === null || id === undefined ? undefined : categories.get(id)),
-      due: id => (id ? data.dues[id]?.due ?? 0 : 0)
+      due: id => (id ? data.dues[id]?.due ?? 0 : 0),
+      team,
+      memberName: email => (email ? names.get(email) || email.split('@')[0] : ''),
+      chats,
+      refreshChats
     }
-  }, [me, data, cart, load])
+  }, [me, data, cart, load, team, chats, refreshChats])
 
   if (!me) {
     return failed ? <Problem message={failed} onRetry={load} /> : <Splash />
@@ -142,6 +176,11 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
             <Link key={href} href={href} className={'tab' + (on ? ' on' : '')} aria-current={on ? 'page' : undefined}>
               <Icon name={icon} />
               {label}
+              {href === '/chats' && chats.unread ? (
+                <span className="badge" aria-label={`${chats.unread} unread`}>
+                  {chats.unread > 99 ? '99+' : chats.unread}
+                </span>
+              ) : null}
             </Link>
           )
         })}

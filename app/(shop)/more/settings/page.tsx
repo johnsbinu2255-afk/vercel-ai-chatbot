@@ -6,6 +6,14 @@ import { toast } from 'react-hot-toast'
 import { addCategory, addStaff, allBills, loadMembers, removeStaff, saveSettings } from '@/lib/shop/api'
 import { billNo, csv, fdt } from '@/lib/shop/format'
 import type { Member, StaffArea } from '@/lib/shop/types'
+import {
+  addQuickReply,
+  deleteQuickReply,
+  loadQuickReplies,
+  type QuickReply,
+  waStatus,
+  type WaStatus
+} from '@/lib/whatsapp/api'
 import { useShop } from '@/components/shop/context'
 import { Empty, Icon, Loading, TopBar } from '@/components/shop/ui'
 
@@ -287,6 +295,8 @@ export default function SettingsPage() {
             })}
           </div>
 
+          <WhatsAppSettings />
+
           <div className="sec">Categories</div>
           <div className="card stack">
             <div className="chips wrap">
@@ -354,7 +364,167 @@ export default function SettingsPage() {
           <span className="chev">›</span>
         </button>
       </div>
+      <div className="note">
+        {shop.isOwner
+          ? 'Staff see this note: their work in the app is recorded with their name.'
+          : 'Your work in this app (bills, stock and price changes, customers, udhaar and WhatsApp replies) is recorded with your name, and the owner can see it.'}
+      </div>
       {!shop.isOwner ? <Empty>Ask the owner if you need something changed here.</Empty> : null}
+    </>
+  )
+}
+
+const SETTINGS: [string, string, string][] = [
+  ['accessToken', 'WHATSAPP_ACCESS_TOKEN', 'Permanent token of a System User in Meta Business Settings'],
+  ['phoneNumberId', 'WHATSAPP_PHONE_NUMBER_ID', 'WhatsApp → API Setup in your Meta app'],
+  ['businessAccountId', 'WHATSAPP_BUSINESS_ACCOUNT_ID', 'Same page; needed for templates'],
+  ['appSecret', 'WHATSAPP_APP_SECRET', 'App settings → Basic; proves webhook calls come from Meta'],
+  ['verifyToken', 'WHATSAPP_VERIFY_TOKEN', 'Any password you choose; type the same one in Meta'],
+  ['serviceRoleKey', 'SUPABASE_SERVICE_ROLE_KEY', 'Supabase → Project Settings → API; lets the server save messages']
+]
+
+/** Owner: is WhatsApp connected, where Meta should send messages, and quick replies. */
+function WhatsAppSettings() {
+  const shop = useShop()
+  const [status, setStatus] = React.useState<WaStatus | null>(null)
+  const [failed, setFailed] = React.useState('')
+  const [replies, setReplies] = React.useState<QuickReply[] | null>(null)
+  const [title, setTitle] = React.useState('')
+  const [body, setBody] = React.useState('')
+  const [origin, setOrigin] = React.useState('')
+
+  const loadReplies = React.useCallback(() => {
+    loadQuickReplies().then(setReplies, () => setReplies([]))
+  }, [])
+
+  React.useEffect(() => {
+    setOrigin(window.location.origin)
+    waStatus(true).then(setStatus, e => setFailed(e instanceof Error ? e.message : String(e)))
+    loadReplies()
+  }, [loadReplies])
+
+  const webhook = origin + '/api/whatsapp/webhook'
+
+  return (
+    <>
+      <div className="sec" id="whatsapp">
+        WhatsApp Business
+      </div>
+      <div className="card stack">
+        {status === null && !failed ? (
+          <Loading />
+        ) : status?.phone?.display_phone_number ? (
+          <div className="row">
+            <span className="ic g">
+              <Icon name="check" />
+            </span>
+            <span className="t">
+              Connected: {status.phone.display_phone_number}
+              <small>
+                {status.phone.verified_name}
+                {status.phone.quality_rating ? ` · quality ${status.phone.quality_rating.toLowerCase()}` : ''}
+              </small>
+            </span>
+          </div>
+        ) : (
+          <div className="row">
+            <span className="ic a">
+              <Icon name="alert" />
+            </span>
+            <span className="t">
+              Not connected yet
+              <small className="wrap">{status?.error || failed || 'Fill in the settings below on your server (Vercel → Environment Variables), then redeploy.'}</small>
+            </span>
+          </div>
+        )}
+        {status ? (
+          <div>
+            {SETTINGS.map(([k, env, help]) => (
+              <div className="row" key={k}>
+                <span className={'pill ' + (status.configured[k] ? 'g' : 'r')}>{status.configured[k] ? 'Set' : 'Missing'}</span>
+                <span className="t">
+                  {env}
+                  <small className="wrap">{help}</small>
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <label className="f">
+          Webhook address (paste in Meta → WhatsApp → Configuration)
+          <span className="btns">
+            <input className="in" style={{ flex: 1, minWidth: 0 }} readOnly value={webhook} onFocus={e => e.target.select()} />
+            <button
+              className="btn"
+              type="button"
+              onClick={() => navigator.clipboard?.writeText(webhook).then(() => toast.success('Copied'), () => {})}
+            >
+              Copy
+            </button>
+          </span>
+        </label>
+        <span className="muted" style={{ fontSize: 13 }}>
+          In Meta, subscribe the webhook to the <b>messages</b> field. Step-by-step setup is in the README.
+        </span>
+      </div>
+
+      <div className="sec">Quick replies</div>
+      <div className="card stack">
+        <span className="muted" style={{ fontSize: 14 }}>
+          Ready-made answers staff can drop into a WhatsApp reply.
+        </span>
+        {replies === null ? (
+          <Loading />
+        ) : (
+          <div>
+            {replies.map(r => (
+              <div className="row" key={r.id}>
+                <span className="t">
+                  {r.title}
+                  <small className="wrap">{r.body}</small>
+                </span>
+                <button
+                  className="btn sm"
+                  onClick={async () => {
+                    const ok = await shop.run(() => deleteQuickReply(r.id), 'Removed')
+                    if (ok !== undefined) loadReplies()
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <form
+          className="fg"
+          onSubmit={async e => {
+            e.preventDefault()
+            if (!title.trim() || !body.trim()) return toast.error('Type a title and the message')
+            const ok = await shop.run(() => addQuickReply(title, body), 'Quick reply added')
+            if (ok !== undefined) {
+              setTitle('')
+              setBody('')
+              loadReplies()
+            }
+          }}
+        >
+          <label className="f full">
+            Title
+            <input className="in" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Fitting time" />
+          </label>
+          <label className="f full">
+            Message
+            <textarea className="in" rows={3} value={body} onChange={e => setBody(e.target.value)} placeholder="Fitting takes about 2 hours." />
+          </label>
+          <div className="full">
+            <button className="btn blue" type="submit">
+              <Icon name="plus" />
+              Add quick reply
+            </button>
+          </div>
+        </form>
+      </div>
     </>
   )
 }
