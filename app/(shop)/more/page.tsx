@@ -9,6 +9,7 @@ import { Icon, TopBar } from '@/components/shop/ui'
 const TILES: [string, string, string, string, boolean, (s: Shop) => string][] = [
   ['summary', 'Night summary', 'chat', 'g', true, () => 'Today, on WhatsApp'],
   ['reports', 'Reports', 'chart', 'g', true, () => 'Day to year, profit'],
+  ['team', 'Staff activity', 'eye', 'b', true, s => (s.chats.waiting ? `${s.chats.waiting} chats waiting` : 'Who did what, replies')],
   ['bills', 'All bills', 'bill', 'b', false, s => (s.bills.length >= 200 ? '200+ bills' : count(s.bills.length, 'bill'))],
   ['customers', 'Customers', 'users', 'b', false, () => 'History, warranty'],
   [

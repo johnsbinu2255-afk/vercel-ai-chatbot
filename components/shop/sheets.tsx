@@ -31,6 +31,7 @@ import {
   warrantyLeft
 } from '@/lib/shop/format'
 import type { Bill, CartLine, PayMode, StockMove } from '@/lib/shop/types'
+import { chatForCustomer } from '@/lib/whatsapp/api'
 import { emptyCart, type PastedRow, type SheetSpec, useShop } from '@/components/shop/context'
 import { Empty, Icon, Loading, Sheet, WaButton } from '@/components/shop/ui'
 
@@ -58,6 +59,8 @@ export function SheetHost({ spec }: { spec: SheetSpec }) {
       return <PasteSheet onRows={spec.onRows} />
     case 'account':
       return <AccountSheet />
+    case 'newChat':
+      return <NewChatSheet />
   }
 }
 
@@ -570,7 +573,20 @@ function CustomerSheet({ id }: { id: string }) {
         >
           New bill
         </button>
-        {c.phone ? <WaButton phone={c.phone} text={`Hello ${c.name}, `} label="WhatsApp" /> : null}
+        {c.phone ? (
+          <button
+            className="btn wa"
+            onClick={async () => {
+              const chatId = await shop.run(() => chatForCustomer(c.id))
+              if (!chatId) return
+              shop.closeSheet()
+              router.push('/chats/' + chatId)
+            }}
+          >
+            <Icon name="chat" />
+            Chat
+          </button>
+        ) : null}
         {due > 0.5 ? (
           <button className="btn" onClick={() => shop.openSheet({ type: 'receive', customerId: c.id })}>
             Receive money
@@ -1065,6 +1081,61 @@ function AccountSheet() {
       >
         Sign out
       </button>
+    </Sheet>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// WhatsApp
+// ---------------------------------------------------------------------------
+
+/** Start a WhatsApp chat with a saved customer. */
+function NewChatSheet() {
+  const shop = useShop()
+  const router = useRouter()
+  const [q, setQ] = React.useState('')
+  const [busy, setBusy] = React.useState(false)
+  const term = q.trim().toLowerCase()
+  const list = shop.customers
+    .filter(c => c.phone.replace(/\D/g, '').length >= 10)
+    .filter(c => !term || `${c.name} ${c.phone}`.toLowerCase().includes(term))
+    .slice(0, 50)
+
+  async function open(id: string) {
+    setBusy(true)
+    const chatId = await shop.run(() => chatForCustomer(id))
+    setBusy(false)
+    if (!chatId) return
+    shop.closeSheet()
+    router.push('/chats/' + chatId)
+  }
+
+  return (
+    <Sheet title="New chat" onClose={shop.closeSheet}>
+      <div className="note">
+        A customer who hasn&apos;t written in the last 24 hours can only get an approved template first. Once they reply,
+        you can chat freely.
+      </div>
+      <div className="search">
+        <Icon name="search" />
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Customer name or phone" aria-label="Search customers" autoFocus />
+      </div>
+      <div className="card">
+        {list.length ? (
+          list.map(c => (
+            <button className="row" key={c.id} disabled={busy} onClick={() => open(c.id)}>
+              <span className="thumb">{initials(c.name)}</span>
+              <span className="t">
+                {c.name}
+                <small>{c.phone}</small>
+              </span>
+              <span className="chev">›</span>
+            </button>
+          ))
+        ) : (
+          <Empty>No customers with a phone number found. Add the customer first.</Empty>
+        )}
+      </div>
     </Sheet>
   )
 }
