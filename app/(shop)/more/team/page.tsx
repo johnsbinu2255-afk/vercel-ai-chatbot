@@ -1,11 +1,9 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
 
-import { count, DAY, fdt, initials, rs, startOfDay } from '@/lib/shop/format'
-import { type Activity, loadActivity, teamStats, type TeamStats } from '@/lib/whatsapp/api'
-import { ago, duration } from '@/lib/whatsapp/format'
+import { ago, DAY, fdt, initials, rs, startOfDay } from '@/lib/shop/format'
+import { type Activity, loadActivity, teamStats, type TeamStats } from '@/lib/shop/team'
 import { friendly, useShop } from '@/components/shop/context'
 import { Empty, Icon, Loading, OwnerOnly, TopBar } from '@/components/shop/ui'
 
@@ -45,7 +43,7 @@ const KIND: Record<Activity['kind'], [string, string]> = {
 }
 
 /** Things an owner usually wants to look at twice. */
-const WATCH = /^(Cancelled|Deleted|Price of|WhatsApp NOT sent|Removed)/
+const WATCH = /^(Cancelled|Deleted|Price of|Removed)/
 
 export default function TeamPage() {
   const shop = useShop()
@@ -113,7 +111,7 @@ export default function TeamPage() {
 
   return (
     <>
-      <TopBar title="Staff activity" sub="Who did what, and how fast customers get answers" back="/more" />
+      <TopBar title="Staff activity" sub="Who did what, and when" back="/more" />
 
       <div className="chips" role="tablist" aria-label="Period">
         {PERIODS.map(([k, l]) => (
@@ -124,22 +122,6 @@ export default function TeamPage() {
       </div>
 
       {failed ? <div className="note">{failed}</div> : null}
-
-      {stats && stats.waiting ? (
-        <Link className="card row" href="/chats?f=waiting" style={{ padding: '12px 14px' }}>
-          <span className="ic r">
-            <Icon name="chat" />
-          </span>
-          <span className="t">
-            {count(stats.waiting, 'customer')} waiting for a reply now
-            <small>
-              {stats.oldest_waiting_at ? `Longest wait ${ago(stats.oldest_waiting_at).replace(' ago', '')}` : ''}
-              {stats.unassigned_waiting ? ` · ${stats.unassigned_waiting} not assigned to anyone` : ''}
-            </small>
-          </span>
-          <span className="chev">›</span>
-        </Link>
-      ) : null}
 
       <div className="sec">People</div>
       {stats === null ? (
@@ -161,21 +143,6 @@ export default function TeamPage() {
               </button>
             </div>
             <div className="kp">
-              <div className="card">
-                <div className="k">WhatsApp replies</div>
-                <div className="v">{p.wa_sent}</div>
-                {p.wa_failed ? <div className="k" style={{ color: 'var(--red)' }}>{p.wa_failed} not sent</div> : null}
-              </div>
-              <div className="card">
-                <div className="k">Typical reply</div>
-                <div className="v">{p.reply_secs === null ? '–' : duration(p.reply_secs * 1000)}</div>
-                {p.replies ? <div className="k">{count(p.replies, 'answer')}</div> : null}
-              </div>
-              <div className="card">
-                <div className="k">Waiting on them</div>
-                <div className="v" style={p.waiting_chats ? { color: 'var(--red)' } : undefined}>{p.waiting_chats}</div>
-                <div className="k">of {count(p.open_chats, 'open chat')}</div>
-              </div>
               <div className="card">
                 <div className="k">Bills</div>
                 <div className="v">{p.bills}</div>
@@ -224,8 +191,7 @@ export default function TeamPage() {
       </div>
 
       <div className="note">
-        Staff are told in Settings that their work in this app is recorded with their name. Customers&apos; own messages
-        are not listed here; open Chats to read them.
+        Staff are told in Settings that their work in this app is recorded with their name.
       </div>
     </>
   )
@@ -246,13 +212,6 @@ function FeedRow({ a }: { a: Activity }) {
       </span>
     </>
   )
-  if (a.kind === 'chat' && a.ref) {
-    return (
-      <Link className="row" href={'/chats/' + a.ref}>
-        {body}
-      </Link>
-    )
-  }
   if (a.kind === 'bill' && a.ref) {
     return (
       <button className="row" onClick={() => shop.openSheet({ type: 'bill', id: a.ref })}>
