@@ -8,7 +8,12 @@ export const metadata = { title: 'Sign in' }
 
 export default async function SignInPage() {
   const cookieStore = cookies()
-  const session = await auth({ cookieStore })
+  let session = null
+  try {
+    session = await auth({ cookieStore })
+  } catch {
+    // The database may be starting up: show the form, which explains any sign-in error.
+  }
   // redirect to home if user is already logged in
   if (session?.user) {
     redirect('/')

@@ -122,3 +122,21 @@ export function csv(rows: (string | number)[][]) {
     )
     .join('\n')
 }
+
+/** "5 min", "2 h 10 min", "3 days". */
+function duration(ms: number) {
+  const min = Math.max(0, Math.round(ms / 60000))
+  if (min < 1) return 'under a minute'
+  if (min < 60) return `${min} min`
+  const h = Math.floor(min / 60)
+  if (h < 24) return min % 60 ? `${h} h ${min % 60} min` : `${h} h`
+  const d = Math.round(h / 24)
+  return d === 1 ? '1 day' : `${d} days`
+}
+
+/** "never", "just now", "2 h 10 min ago". */
+export function ago(t: string | null | undefined, now = Date.now()) {
+  if (!t) return 'never'
+  const ms = now - new Date(t).getTime()
+  return ms < 60000 ? 'just now' : duration(ms) + ' ago'
+}

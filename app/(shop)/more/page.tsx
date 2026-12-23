@@ -3,13 +3,14 @@
 import Link from 'next/link'
 
 import { count, rs } from '@/lib/shop/format'
+import type { StaffArea } from '@/lib/shop/types'
 import { type Shop, useShop } from '@/components/shop/context'
 import { Icon, TopBar } from '@/components/shop/ui'
 
 const TILES: [string, string, string, string, boolean, (s: Shop) => string][] = [
   ['summary', 'Night summary', 'chat', 'g', true, () => 'Today, on WhatsApp'],
   ['reports', 'Reports', 'chart', 'g', true, () => 'Day to year, profit'],
-  ['team', 'Staff activity', 'eye', 'b', true, s => (s.chats.waiting ? `${s.chats.waiting} chats waiting` : 'Who did what, replies')],
+  ['team', 'Staff activity', 'eye', 'b', true, () => 'Who did what, and when'],
   ['bills', 'All bills', 'bill', 'b', false, s => (s.bills.length >= 200 ? '200+ bills' : count(s.bills.length, 'bill'))],
   ['customers', 'Customers', 'users', 'b', false, () => 'History, warranty'],
   [
@@ -33,11 +34,11 @@ export default function MorePage() {
     <>
       <TopBar
         title="More"
-        sub={shop.isOwner ? 'Owner view: everything unlocked' : 'Staff view: some sections are owner only'}
+        sub={shop.isOwner ? 'Owner view: everything unlocked' : 'Staff view: some sections are locked'}
       />
       <div className="tiles">
         {TILES.map(([slug, label, icon, tone, ownerOnly, note]) => {
-          const locked = ownerOnly && !shop.isOwner
+          const locked = ownerOnly && !shop.can(slug as StaffArea)
           return (
             <Link className="tile" key={slug} href={'/more/' + slug}>
               <span className={'ic ' + tone}>

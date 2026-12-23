@@ -31,7 +31,6 @@ import {
   warrantyLeft
 } from '@/lib/shop/format'
 import type { Bill, CartLine, PayMode, StockMove } from '@/lib/shop/types'
-import { chatForCustomer } from '@/lib/whatsapp/api'
 import { emptyCart, type PastedRow, type SheetSpec, useShop } from '@/components/shop/context'
 import { Empty, Icon, Loading, Sheet, WaButton } from '@/components/shop/ui'
 
@@ -59,8 +58,6 @@ export function SheetHost({ spec }: { spec: SheetSpec }) {
       return <PasteSheet onRows={spec.onRows} />
     case 'account':
       return <AccountSheet />
-    case 'newChat':
-      return <NewChatSheet />
   }
 }
 
@@ -167,7 +164,7 @@ function BillSheet({ id }: { id: string }) {
           Receive balance
         </button>
       ) : null}
-      {shop.isOwner && !bill.cancelled ? (
+      {shop.can('cancel') && !bill.cancelled ? (
         confirm ? (
           <div className="card stack">
             <b>Cancel this bill?</b>
@@ -224,6 +221,7 @@ interface ProductForm {
 
 function ProductSheet({ id }: { id?: string }) {
   const shop = useShop()
+  const canCosts = shop.can('costs')
   const p = shop.product(id)
   const [f, setF] = React.useState<ProductForm>(() => ({
     name: p?.name ?? '',
@@ -233,7 +231,7 @@ function ProductSheet({ id }: { id?: string }) {
     cost: p && shop.costs[p.id] !== undefined ? String(shop.costs[p.id]) : '',
     price: p ? String(p.price) : '',
     qty: '0',
-    reorder_level: String(p?.reorder_level ?? 3),
+    reorder_level: String(p?.reorder_level ?? 1),
     warranty_months: String(p?.warranty_months ?? 0),
     fits: p?.fits ?? ''
   }))
@@ -245,8 +243,8 @@ function ProductSheet({ id }: { id?: string }) {
   React.useEffect(() => {
     if (!p) return
     productMoves(p.id).then(setMoves, () => setMoves([]))
-    if (shop.isOwner) costHistory(p.id).then(setCosts, () => setCosts([]))
-  }, [p, shop.isOwner])
+    if (canCosts) costHistory(p.id).then(setCosts, () => setCosts([]))
+  }, [p, canCosts])
 
   const set = (k: keyof ProductForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setF(prev => ({ ...prev, [k]: e.target.value }))
@@ -269,7 +267,7 @@ function ProductSheet({ id }: { id?: string }) {
           reorder_level: Math.round(num(f.reorder_level)),
           warranty_months: Math.round(num(f.warranty_months)),
           fits: f.fits,
-          cost: shop.isOwner && f.cost.trim() !== '' ? num(f.cost) : null
+          cost: canCosts && f.cost.trim() !== '' ? num(f.cost) : null
         }),
       p ? 'Saved' : 'Product added'
     )
@@ -295,13 +293,13 @@ function ProductSheet({ id }: { id?: string }) {
               <div className="v">{rs(p.price)}</div>
             </div>
             <div className="card">
-              <div className="k">{shop.isOwner ? 'Profit each' : 'Warranty'}</div>
+              <div className="k">{canCosts ? 'Profit each' : 'Warranty'}</div>
               <div className="v">
-                {shop.isOwner ? (cost !== undefined ? rs(p.price - cost) : '—') : p.warranty_months + ' mo'}
+                {canCosts ? (cost !== undefined ? rs(p.price - cost) : '—') : p.warranty_months + ' mo'}
               </div>
             </div>
           </div>
-          {shop.isOwner && cost === undefined ? (
+          {canCosts && cost === undefined ? (
             <div className="note">No buying price yet, so profit counts this item as free. Add it below.</div>
           ) : null}
           <button className="btn blue" onClick={() => shop.openSheet({ type: 'move', id: p.id })}>
@@ -422,7 +420,7 @@ function ProductSheet({ id }: { id?: string }) {
               <Empty>No history yet.</Empty>
             )}
           </div>
-          {shop.isOwner && costs.length ? (
+          {canCosts && costs.length ? (
             <>
               <div className="sec">Buying price history</div>
               <div className="card">
@@ -573,20 +571,7 @@ function CustomerSheet({ id }: { id: string }) {
         >
           New bill
         </button>
-        {c.phone ? (
-          <button
-            className="btn wa"
-            onClick={async () => {
-              const chatId = await shop.run(() => chatForCustomer(c.id))
-              if (!chatId) return
-              shop.closeSheet()
-              router.push('/chats/' + chatId)
-            }}
-          >
-            <Icon name="chat" />
-            Chat
-          </button>
-        ) : null}
+        {c.phone ? <WaButton phone={c.phone} text={`Hello ${c.name}, `} label="WhatsApp" /> : null}
         {due > 0.5 ? (
           <button className="btn" onClick={() => shop.openSheet({ type: 'receive', customerId: c.id })}>
             Receive money
@@ -1006,7 +991,7 @@ function QuoteSheet({ id }: { id: string }) {
 function PasteSheet({ onRows }: { onRows: (rows: PastedRow[]) => void }) {
   const shop = useShop()
   const [text, setText] = React.useState('')
-  const owner = shop.isOwner
+  const owner = shop.can('costs')
   const columns = owner
     ? 'Name · Buy price · Sell price · Quantity · Category (optional)'
     : 'Name · Sell price · Quantity · Category (optional)'
@@ -1065,7 +1050,7 @@ function AccountSheet() {
         <div className="row">
           <span className="t">
             {shop.me.email}
-            <small>{shop.isOwner ? 'Owner: sees everything' : 'Staff: no buying prices or profit'}</small>
+            <small>{shop.isOwner ? 'Owner: sees everything' : 'Staff: the owner chooses what you can open'}</small>
           </span>
           <span className={'pill ' + (shop.isOwner ? 'b' : 'a')}>{shop.isOwner ? 'Owner' : 'Staff'}</span>
         </div>
@@ -1081,61 +1066,6 @@ function AccountSheet() {
       >
         Sign out
       </button>
-    </Sheet>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// WhatsApp
-// ---------------------------------------------------------------------------
-
-/** Start a WhatsApp chat with a saved customer. */
-function NewChatSheet() {
-  const shop = useShop()
-  const router = useRouter()
-  const [q, setQ] = React.useState('')
-  const [busy, setBusy] = React.useState(false)
-  const term = q.trim().toLowerCase()
-  const list = shop.customers
-    .filter(c => c.phone.replace(/\D/g, '').length >= 10)
-    .filter(c => !term || `${c.name} ${c.phone}`.toLowerCase().includes(term))
-    .slice(0, 50)
-
-  async function open(id: string) {
-    setBusy(true)
-    const chatId = await shop.run(() => chatForCustomer(id))
-    setBusy(false)
-    if (!chatId) return
-    shop.closeSheet()
-    router.push('/chats/' + chatId)
-  }
-
-  return (
-    <Sheet title="New chat" onClose={shop.closeSheet}>
-      <div className="note">
-        A customer who hasn&apos;t written in the last 24 hours can only get an approved template first. Once they reply,
-        you can chat freely.
-      </div>
-      <div className="search">
-        <Icon name="search" />
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Customer name or phone" aria-label="Search customers" autoFocus />
-      </div>
-      <div className="card">
-        {list.length ? (
-          list.map(c => (
-            <button className="row" key={c.id} disabled={busy} onClick={() => open(c.id)}>
-              <span className="thumb">{initials(c.name)}</span>
-              <span className="t">
-                {c.name}
-                <small>{c.phone}</small>
-              </span>
-              <span className="chev">›</span>
-            </button>
-          ))
-        ) : (
-          <Empty>No customers with a phone number found. Add the customer first.</Empty>
-        )}
-      </div>
     </Sheet>
   )
 }

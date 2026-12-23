@@ -80,7 +80,7 @@ export interface ShopData {
   bills: Bill[]
 }
 
-export async function loadShop(isOwner: boolean): Promise<ShopData> {
+export async function loadShop(): Promise<ShopData> {
   const sb = supabase()
   const [settings, categories, products, customers, dues, jobs, quotes, bills, costs] =
     await Promise.all([
@@ -96,9 +96,8 @@ export async function loadShop(isOwner: boolean): Promise<ShopData> {
         .select('*, items:shop_bill_items(*)')
         .order('created_at', { ascending: false })
         .limit(200),
-      isOwner
-        ? sb.from('shop_product_costs').select('product_id, cost')
-        : Promise.resolve({ data: [] as any[], error: null })
+      // Comes back empty unless this person may see buying prices.
+      sb.from('shop_product_costs').select('product_id, cost')
     ])
   const dueMap: Record<string, Due> = {}
   for (const d of check(dues) as any[]) {
@@ -107,7 +106,7 @@ export async function loadShop(isOwner: boolean): Promise<ShopData> {
   const costMap: Record<string, number> = {}
   for (const c of check(costs) as any[]) costMap[c.product_id] = toNum(c.cost)
   return {
-    settings: check(settings) as Settings,
+    settings: { ...(check(settings) as Settings), staff_access: (settings.data as any)?.staff_access ?? [] },
     categories: check(categories) as Category[],
     products: (check(products) as any[]).map(normalizeProduct),
     costs: costMap,
@@ -236,6 +235,11 @@ export async function adjustStock(
       p_note: note
     })
   )
+}
+
+/** Stock count: set each product to the quantity counted on the shelf (one history entry each). */
+export async function countStock(rows: { product_id: string; qty: number }[], note: string) {
+  return check(await supabase().rpc('shop_count_stock', { p_rows: rows, p_note: note })) as unknown as number
 }
 
 export async function receiveStock(rows: { product_id: string; qty: number; cost?: number | null }[]) {
@@ -421,6 +425,17 @@ export async function loadExpenses(from: number, to: number): Promise<Expense[]>
 
 export async function addExpense(e: { category: string; amount: number; mode: PayMode; note: string }) {
   check(await supabase().from('shop_expenses').insert(e))
+}
+
+/** Money in minus money out per payment mode (owner, or staff when allowed). */
+export async function drawer(from: number, to: number): Promise<Record<PayMode, number>> {
+  const data = check(
+    await supabase().rpc('shop_drawer', {
+      p_from: new Date(from).toISOString(),
+      p_to: new Date(to).toISOString()
+    })
+  ) as Record<PayMode, number | string>
+  return { cash: toNum(data.cash), upi: toNum(data.upi), card: toNum(data.card) }
 }
 
 export async function deleteExpense(id: string) {

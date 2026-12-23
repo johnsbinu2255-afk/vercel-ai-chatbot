@@ -8,11 +8,13 @@ import { toast } from 'react-hot-toast'
 
 import { Icon } from '@/components/shop/ui'
 
-function message(text: string) {
+function message(text: string, status?: number) {
+  if ((status && status >= 500) || !text || text === '{}') return "Can't reach the shop right now. Check your internet, or wait a minute and try again."
   if (/invalid login credentials/i.test(text)) return 'Wrong email or password'
   if (/already registered/i.test(text)) return 'This email already has an account. Sign in instead.'
   if (/email logins are disabled|signups not allowed/i.test(text)) return 'Email sign-in is turned off in Supabase'
   if (/password should be at least/i.test(text)) return 'Use a password of at least 6 characters'
+  if (/fetch|network|gateway|unavailable|ECONN|ENOTFOUND|timed? ?out/i.test(text)) return "Can't reach the shop right now. Check your internet, or wait a minute and try again."
   return text
 }
 
@@ -34,7 +36,7 @@ export function AuthScreen({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         options: { emailRedirectTo: `${location.origin}/api/auth/callback` }
       })
       if (error) {
-        toast.error(message(error.message))
+        toast.error(message(error.message, error.status))
       } else if (!data.session) {
         toast.success('Check your inbox to confirm your email, then sign in.')
       } else {
@@ -45,7 +47,7 @@ export function AuthScreen({ mode }: { mode: 'sign-in' | 'sign-up' }) {
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
       if (error) {
-        toast.error(message(error.message))
+        toast.error(message(error.message, error.status))
       } else {
         router.push('/')
         router.refresh()

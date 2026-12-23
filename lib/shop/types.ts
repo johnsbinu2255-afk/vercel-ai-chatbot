@@ -12,7 +12,12 @@ export interface Settings {
   phone: string
   owner_whatsapp: string
   summary_time: string
+  /** Locked sections the owner has switched on for staff. */
+  staff_access: StaffArea[]
 }
+
+/** Sections the owner can switch on or off for staff. */
+export type StaffArea = 'summary' | 'reports' | 'suppliers' | 'expenses' | 'costs' | 'cancel'
 
 export interface Category {
   id: number
@@ -208,4 +213,5 @@ export interface Expense {
   amount: number
   mode: PayMode
   note: string
+  created_by: string
 }
