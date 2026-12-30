@@ -300,3 +300,59 @@
   .shop .print-area { position: absolute; left: 0; top: 0; width: 100%; border: 0; box-shadow: none; }
   .shop .ov { background: none; position: static; }
 }
+
+/* attendance */
+.shop .seg3 { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 4px; }
+.shop .seg3 button { border: 0; background: none; padding: 9px 4px; border-radius: 10px; font-weight: 800; font-size: 14px; color: var(--soft); }
+.shop .seg3 button.on { background: var(--blue-soft); color: var(--blue); }
+.shop .pnav b small { display: block; font-size: 12.5px; font-weight: 600; color: var(--soft); }
+.shop .count-nums { flex-wrap: wrap; }
+.shop .arow { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.shop .arow:last-child { border-bottom: 0; }
+.shop .arow .thumb { width: 36px; height: 36px; border-radius: 10px; font-size: 12px; }
+.shop .arow .t { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; line-height: 1.3; }
+.shop .arow .t small { display: block; color: var(--soft); font-weight: 500; font-size: 12.5px; }
+.shop .amark { display: flex; gap: 6px; flex: none; }
+.shop .amark button { width: 44px; height: 42px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); font-size: 18px; font-weight: 800; color: var(--faint); padding: 0; }
+.shop .amark button.present.on { background: var(--green); border-color: var(--green); color: #fff; }
+.shop .amark button.half.on { background: var(--amber); border-color: var(--amber); color: #fff; }
+.shop .amark button.absent.on { background: var(--red); border-color: var(--red); color: #fff; }
+.shop .mhead { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
+.shop .mhead b { font-size: 15.5px; }
+.shop .mhead .muted { font-size: 12.5px; font-weight: 600; }
+.shop .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.shop .cal .dh { text-align: center; font-size: 11px; font-weight: 800; color: var(--faint); }
+.shop .cal .d { aspect-ratio: 1; min-height: 30px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--card); font-size: 12.5px; font-weight: 700; color: var(--ink); display: grid; place-items: center; padding: 0; }
+.shop .cal .d.present { background: var(--green-soft); border-color: var(--green-soft); color: var(--green); }
+.shop .cal .d.half { background: var(--amber-soft); border-color: var(--amber-soft); color: var(--amber); }
+.shop .cal .d.absent { background: var(--red-soft); border-color: var(--red-soft); color: var(--red); }
+.shop .cal .d.hol { background: var(--bg); border-color: var(--bg); color: var(--faint); }
+.shop .cal .d.today { box-shadow: 0 0 0 2px var(--blue); }
+.shop .cal .d.fut, .shop .cal .d.out { opacity: .35; }
+.shop .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--soft); font-weight: 600; }
+.shop .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--card); border: 1.5px solid var(--line); }
+.shop .legend i.present { background: var(--green-soft); border-color: var(--green); }
+.shop .legend i.half { background: var(--amber-soft); border-color: var(--amber); }
+.shop .legend i.absent { background: var(--red-soft); border-color: var(--red); }
+.shop .legend i.hol { background: var(--bg); border-color: var(--faint); }
+.shop table.ytab { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.shop table.ytab th { text-align: right; font-size: 11px; font-weight: 800; color: var(--soft); text-transform: uppercase; letter-spacing: .03em; padding: 6px 4px; }
+.shop table.ytab td { text-align: right; padding: 6px 4px; border-top: 1px solid var(--line); font-weight: 700; }
+.shop table.ytab th:first-child, .shop table.ytab td:first-child { text-align: left; }
+.shop table.ytab td.dim { color: var(--faint); font-weight: 500; }
+.shop table.ytab tfoot th { border-top: 2px solid var(--line); color: var(--ink); font-size: 13px; text-transform: none; letter-spacing: 0; }
+
+/* salary advance */
+.shop .pcard { display: grid; gap: 8px; }
+.shop .phead { display: flex; align-items: center; gap: 10px; }
+.shop .phead .thumb { width: 38px; height: 38px; border-radius: 11px; font-size: 12.5px; }
+.shop .phead .t { flex: 1; min-width: 0; font-weight: 800; font-size: 15.5px; line-height: 1.3; }
+.shop .phead .t small { display: block; color: var(--soft); font-weight: 600; font-size: 12.5px; }
+.shop .pcard .r.minus { color: var(--soft); }
+.shop .pcard .row.total .t { font-weight: 800; }
+.shop .pcard .row.total .r { font-size: 20px; }
+.shop .pcard .row.total.neg .r, .shop .pcard .row.total.neg .t { color: var(--amber); }
+.shop .pcard .sub { margin: -2px 0 4px 12px; padding-left: 10px; border-left: 2px solid var(--line); }
+.shop .pcard .sub .row { padding: 6px 0; }
+.shop .pcard .sub .row .t { font-size: 13.5px; font-weight: 700; }
+.shop .pcard .sub .row .r { font-size: 13.5px; }

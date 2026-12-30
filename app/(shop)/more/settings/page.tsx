@@ -15,7 +15,9 @@ const ACCESS: [StaffArea, string, string, string][] = [
   ['suppliers', 'Suppliers', 'Purchases, payments, what you owe', 'truck'],
   ['expenses', 'Expenses', "Add expenses, today's closing", 'wallet'],
   ['costs', 'Buying prices', 'Buying prices, profit per item', 'rupee'],
-  ['cancel', 'Cancel bills', 'Cancel wrong bills; stock goes back', 'bill']
+  ['cancel', 'Cancel bills', 'Cancel wrong bills; stock goes back', 'bill'],
+  ['attendance', 'Attendance', 'Mark daily attendance (never salaries)', 'calendar'],
+  ['advances', 'Salary advance', 'Give and see advances (never salaries)', 'cash']
 ]
 
 function download(name: string, text: string) {

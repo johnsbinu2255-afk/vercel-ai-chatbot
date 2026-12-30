@@ -14,10 +14,20 @@ export interface Settings {
   summary_time: string
   /** Locked sections the owner has switched on for staff. */
   staff_access: StaffArea[]
+  /** Month-end balance: cut a day's pay (salary ÷ 30) for each absent day. */
+  salary_cut_absent: boolean
 }
 
 /** Sections the owner can switch on or off for staff. */
-export type StaffArea = 'summary' | 'reports' | 'suppliers' | 'expenses' | 'costs' | 'cancel'
+export type StaffArea =
+  | 'summary'
+  | 'reports'
+  | 'suppliers'
+  | 'expenses'
+  | 'costs'
+  | 'cancel'
+  | 'attendance'
+  | 'advances'
 
 export interface Category {
   id: number
@@ -214,4 +224,45 @@ export interface Expense {
   mode: PayMode
   note: string
   created_by: string
+  /** Set for salary advances and salary payments. */
+  employee_id: string | null
+  salary_kind: 'advance' | 'salary' | null
+  /** For salary payments: the month they settle ("2026-12-01"). */
+  salary_month: string | null
+  /** The person's name, when the reader may see the staff list. */
+  employee?: { name: string } | null
+}
+
+/** Someone on the payroll. They don't need an app login. Dates are "YYYY-MM-DD". */
+export interface Employee {
+  id: string
+  name: string
+  phone: string
+  /** Salary and attendance are counted from this day. */
+  start_on: string
+  /** Set when the person has left the shop. */
+  left_on: string | null
+  created_at: string
+}
+
+/** A monthly salary that applies from from_month ("2027-01-01") onwards. */
+export interface SalaryRate {
+  employee_id: string
+  from_month: string
+  amount: number
+}
+
+export type Mark = 'present' | 'half' | 'absent'
+
+export interface AttendanceMark {
+  employee_id: string
+  day: string
+  status: Mark
+  marked_by: string
+  marked_at: string
+}
+
+export interface Holiday {
+  day: string
+  name: string
 }
