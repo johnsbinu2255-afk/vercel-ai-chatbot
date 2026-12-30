@@ -12,6 +12,7 @@ const TILES: [string, string, string, string, boolean, (s: Shop) => string][] = 
   ['reports', 'Reports', 'chart', 'g', true, () => 'Day to year, profit'],
   ['team', 'Staff activity', 'eye', 'b', true, () => 'Who did what, and when'],
   ['attendance', 'Attendance', 'calendar', 'g', true, () => 'Daily, month, year'],
+  ['register', 'Monthly attendance', 'calendar', 'b', true, () => 'Month sheet, Sundays off'],
   ['advances', 'Salary advance', 'cash', 'a', true, () => 'Advances, balance to pay'],
   ['bills', 'All bills', 'bill', 'b', false, s => (s.bills.length >= 200 ? '200+ bills' : count(s.bills.length, 'bill'))],
   ['customers', 'Customers', 'users', 'b', false, () => 'History, warranty'],
@@ -30,6 +31,9 @@ const TILES: [string, string, string, string, boolean, (s: Shop) => string][] = 
   ['settings', 'Settings', 'gear', 'b', false, () => 'Shop, staff, backup']
 ]
 
+/** Tiles that follow another section's staff switch. */
+const AREA: Record<string, StaffArea> = { register: 'attendance' }
+
 export default function MorePage() {
   const shop = useShop()
   return (
@@ -40,7 +44,7 @@ export default function MorePage() {
       />
       <div className="tiles">
         {TILES.map(([slug, label, icon, tone, ownerOnly, note]) => {
-          const locked = ownerOnly && !shop.can(slug as StaffArea)
+          const locked = ownerOnly && !shop.can(AREA[slug] ?? (slug as StaffArea))
           return (
             <Link className="tile" key={slug} href={'/more/' + slug}>
               <span className={'ic ' + tone}>
