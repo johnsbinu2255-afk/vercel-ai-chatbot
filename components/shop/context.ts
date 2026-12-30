@@ -74,7 +74,10 @@ export function friendly(e: unknown) {
   if (/row-level security|permission denied/i.test(msg)) return "You don't have permission to do this"
   if (!msg || msg === '{}' || /Failed to fetch|NetworkError|network|gateway|unavailable|ECONN|ENOTFOUND|timed? ?out|<html/i.test(msg)) return "Can't reach the shop right now. Check your internet, or wait a minute and try again."
   if (/invalid input syntax/i.test(msg)) return 'Please check the numbers you typed'
-  if (/shop_activity|shop_team|shop_seen|Could not find the function/.test(msg) && /exist|find/i.test(msg))
+  if (
+    /shop_activity|shop_team|shop_seen|shop_employees|shop_attendance|shop_holidays|shop_salaries|salary_|employee_id|Could not find the (function|table)/.test(msg) &&
+    /exist|find/i.test(msg)
+  )
     return 'This part of the app needs a database update. Run the newest SQL migration (see README).'
   return msg
 }

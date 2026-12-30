@@ -39,7 +39,9 @@ const KIND: Record<Activity['kind'], [string, string]> = {
   job: ['wrench', 'g'],
   quote: ['doc', 'b'],
   chat: ['chat', 'g'],
-  team: ['lock', 'b']
+  team: ['lock', 'b'],
+  attendance: ['calendar', 'g'],
+  salary: ['cash', 'a']
 }
 
 /** Things an owner usually wants to look at twice. */

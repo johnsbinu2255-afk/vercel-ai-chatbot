@@ -123,6 +123,20 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
       <circle cx="12" cy="12" r="3" />
     </>
+  ),
+  calendar: (
+    <>
+      <path d="M4 6h16v14H4z" />
+      <path d="M4 10h16M8 3v5M16 3v5" />
+      <path d="M8.5 14.5l2 2 4-4" />
+    </>
+  ),
+  cash: (
+    <>
+      <path d="M3 7h18v10H3z" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6.5 10v4M17.5 10v4" />
+    </>
   )
 }
 

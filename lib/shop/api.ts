@@ -415,7 +415,7 @@ export async function loadExpenses(from: number, to: number): Promise<Expense[]>
   const data = check(
     await supabase()
       .from('shop_expenses')
-      .select('*')
+      .select('*, employee:shop_employees(name)')
       .gte('created_at', new Date(from).toISOString())
       .lt('created_at', new Date(to).toISOString())
       .order('created_at', { ascending: false })

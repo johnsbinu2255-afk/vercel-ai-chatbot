@@ -11,7 +11,7 @@ export interface Activity {
   at: string
   actor: string
   /** 'chat' only appears on older entries, from when the app had WhatsApp chats. */
-  kind: 'bill' | 'stock' | 'product' | 'customer' | 'udhaar' | 'job' | 'quote' | 'chat' | 'team'
+  kind: 'bill' | 'stock' | 'product' | 'customer' | 'udhaar' | 'job' | 'quote' | 'chat' | 'team' | 'attendance' | 'salary'
   summary: string
   ref: string
 }

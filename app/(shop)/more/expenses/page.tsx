@@ -5,6 +5,7 @@ import { toast } from 'react-hot-toast'
 
 import { addExpense, deleteExpense, drawer, loadExpenses } from '@/lib/shop/api'
 import { DAY, fd, num, rs, startOfDay } from '@/lib/shop/format'
+import { shortMonth } from '@/lib/shop/salary'
 import type { Expense, PayMode } from '@/lib/shop/types'
 import { useShop } from '@/components/shop/context'
 import { Empty, Icon, Loading, OwnerOnly, Sheet, TopBar } from '@/components/shop/ui'
@@ -76,6 +77,9 @@ export default function ExpensesPage() {
             <div className="row" key={e.id}>
               <span className="t">
                 {e.category}
+                {e.salary_kind === 'advance' ? ' · Advance' : ''}
+                {e.salary_kind === 'salary' && e.salary_month ? ' · ' + shortMonth(e.salary_month) : ''}
+                {e.employee?.name ? ' · ' + e.employee.name : ''}
                 <small>
                   {fd(e.created_at)} · {e.mode.toUpperCase()}
                   {e.note ? ' · ' + e.note : ''}
