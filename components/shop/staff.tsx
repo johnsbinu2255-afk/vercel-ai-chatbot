@@ -24,6 +24,19 @@ export function downloadCsv(name: string, rows: (string | number)[][]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+/**
+ * Runs saves one after another, so quick taps reach the database in the order they were made
+ * (the last tap always wins).
+ */
+export function useSaveQueue() {
+  const chain = React.useRef<Promise<unknown>>(Promise.resolve())
+  return React.useCallback(<T,>(fn: () => Promise<T>): Promise<T> => {
+    const next = chain.current.then(fn, fn)
+    chain.current = next.catch(() => undefined)
+    return next
+  }, [])
+}
+
 const ratesOf = (rates: SalaryRate[], id: string) => rates.filter(r => r.employee_id === id)
 
 /** Owner: the people on the payroll, with their salaries. Add, edit, or mark that someone left. */

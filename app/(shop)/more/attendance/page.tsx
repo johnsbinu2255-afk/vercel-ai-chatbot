@@ -33,7 +33,7 @@ import {
 } from '@/lib/shop/salary'
 import type { Employee, Mark, SalaryRate } from '@/lib/shop/types'
 import { friendly, useShop } from '@/components/shop/context'
-import { downloadCsv, StaffListSheet } from '@/components/shop/staff'
+import { downloadCsv, StaffListSheet, useSaveQueue } from '@/components/shop/staff'
 import { Empty, Icon, Loading, OwnerOnly, Sheet, TopBar } from '@/components/shop/ui'
 
 type Tab = 'day' | 'month' | 'year'
@@ -74,6 +74,7 @@ export default function AttendancePage() {
   const [loaded, setLoaded] = React.useState('')
   const [staffList, setStaffList] = React.useState<false | 'list' | 'new'>(false)
   const [holidayFor, setHolidayFor] = React.useState<string | null>(null)
+  const save = useSaveQueue()
   const allowed = shop.can('attendance')
   const owner = shop.isOwner
 
@@ -140,7 +141,7 @@ export default function AttendancePage() {
   async function mark(day: string, list: Change[], ok?: string) {
     const before = list.map(c => ({ employee_id: c.employee_id, status: marksOf(c.employee_id).get(day) ?? null }))
     setLocal(day, list)
-    const done = await shop.run(() => markAttendance(day, list), ok)
+    const done = await shop.run(() => save(() => markAttendance(day, list)), ok)
     if (done === undefined) setLocal(day, before)
   }
 
