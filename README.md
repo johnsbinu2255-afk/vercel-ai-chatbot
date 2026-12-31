@@ -11,7 +11,6 @@ Stock, billing and reports for a car accessory shop, built with Next.js and Supa
 - **Owner only:** buying prices, profit, suppliers and purchases, expenses and daily cash closing, reports for day / week / month / quarter / year (Indian financial year) with profit per product, and a night summary to send on WhatsApp.
 - **Backup:** download all bills and the stock list as Excel (CSV) files.
 - **Attendance:** mark each person present, half day or absent with one tap. Sundays are holidays automatically, and the owner can add festival holidays. Month calendars and year totals per person, with Excel downloads.
-- **Monthly attendance:** the same attendance as one sheet per month, like a paper register: days down the side and a column per person. Tap a box to mark it; Sundays and shop holidays are greyed out.
 - **Salary advance:** record advances (cash or UPI) as staff take them. Each person has their own monthly salary, with history for raises. At month end the app shows salary − absent days (salary ÷ 30 per day, can be switched off) − advances = balance to pay, carries any extra advance to the next month, and records the salary paid. Advances and salary payments are saved as Salary expenses, so they come out of the daily cash closing.
 - **Staff activity (owner only):** bills, sales and udhaar collected per person, when each person last opened the app, and a diary of every important action (bills, cancelled bills, stock changes, price changes, customers, udhaar, jobs, quotations). Nobody can edit or delete this diary from the app.
 
